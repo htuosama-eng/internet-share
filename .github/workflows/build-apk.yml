@@ -1,0 +1,48 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build debug APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish release v1.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: مشاركة الإنترنت v1.0
+          body: |
+            تطبيق بث الإنترنت من الهاتف مع حصة لكل جهاز:
+            - ينشئ شبكة واي فاي من هاتفك ويبث الإنترنت عبر بروكسي مدمج.
+            - يعرض الأجهزة المتصلة واستهلاك كل جهاز.
+            - حدّد حصة بالميغابايت لكل جهاز، أو احظره — وعند تجاوز الحصة يُقطع عنه الإنترنت تلقائياً.
+            ملاحظة مهمة: على كل هاتف ضيف، بعد الاتصال بالشبكة يجب تفعيل «بروكسي يدوي» في إعدادات الواي فاي ووضع عنوان البروكسي الظاهر في التطبيق (المنفذ 8888)، وإلا لن يصل الإنترنت ولن يُحسب الاستهلاك.
+          files: app/build/outputs/apk/debug/app-debug.apk

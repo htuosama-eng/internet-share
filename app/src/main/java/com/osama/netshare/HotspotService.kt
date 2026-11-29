@@ -8,7 +8,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.net.wifi.WifiManager
-import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -25,8 +24,17 @@ data class DeviceInfo(
     val blocked: Boolean
 ) {
     val overQuota: Boolean get() = quotaMb > 0 && usedBytes >= quotaMb * 1024L * 1024L
+    val remainingBytes: Long get() = if (quotaMb > 0) {
+        (quotaMb * 1024L * 1024L - usedBytes).coerceAtLeast(0L)
+    } else -1L
 }
 
+/**
+ * v2.0: يستخدم نقطة اتصال الهاتف نفسها (الاسم وكلمة المرور كما هي في إعدادات
+ * الهاتف) — أندرويد لا يسمح لأي تطبيق بتشغيل نقطة الاتصال النظامية أو قراءة
+ * كلمة مرورها، لذلك يشغّلها المستخدم بنفسه مرة واحدة من الإعدادات، والتطبيق
+ * يكتفي بمراقبة الأجهزة المتصلة وحساب استهلاكها عبر البروكسي المدمج.
+ */
 class HotspotService : Service() {
 
     companion object {
@@ -37,15 +45,44 @@ class HotspotService : Service() {
         private const val NOTIF_ID = 1
 
         @Volatile var running: Boolean = false
-        @Volatile var ssid: String = ""
-        @Volatile var passphrase: String = ""
+        @Volatile var hotspotOn: Boolean = false
         @Volatile var proxyHost: String = ""
         @Volatile var error: String = ""
         @Volatile var devices: List<DeviceInfo> = emptyList()
+
+        /** هل نقطة اتصال الهاتف تعمل؟ محاولة عبر WifiManager، وإلا عبر واجهة الشبكة. */
+        fun isHotspotOn(context: Context): Boolean {
+            val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            try {
+                val m = WifiManager::class.java.getMethod("isWifiApEnabled")
+                val res = m.invoke(wifi) as? Boolean
+                if (res != null) return res
+            } catch (_: Exception) {
+            }
+            return isApInterfaceUp()
+        }
+
+        private fun isApInterfaceUp(): Boolean {
+            try {
+                val ifaces = NetworkInterface.getNetworkInterfaces()
+                while (ifaces.hasMoreElements()) {
+                    val ni = ifaces.nextElement()
+                    if (!ni.isUp || ni.isLoopback) continue
+                    val name = ni.name ?: continue
+                    if (name == "ap0" || name == "wlan1" || name.startsWith("ap")) {
+                        for (addr in ni.inetAddresses) {
+                            val host = addr.hostAddress ?: continue
+                            if (!host.contains(":")) return true
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
+            return false
+        }
     }
 
     private lateinit var store: DeviceStore
-    private var reservation: WifiManager.LocalOnlyHotspotReservation? = null
     private var proxy: ProxyServer? = null
     private val handler = Handler(Looper.getMainLooper())
     private val ipToMac = ConcurrentHashMap<String, String>()
@@ -84,54 +121,15 @@ class HotspotService : Service() {
         createChannel()
         startForeground(NOTIF_ID, buildNotification(0))
         running = true
-        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        try {
-            wifi.startLocalOnlyHotspot(object : WifiManager.LocalOnlyHotspotCallback() {
-                override fun onStarted(res: WifiManager.LocalOnlyHotspotReservation) {
-                    reservation = res
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        try {
-                            val cfg = res.softApConfiguration
-                            ssid = cfg?.ssid ?: ""
-                            passphrase = cfg?.passphrase ?: ""
-                        } catch (_: Exception) {
-                            fallbackConfig(res)
-                        }
-                    } else {
-                        fallbackConfig(res)
-                    }
-                    proxyHost = findApIp()
-                    startProxy()
-                    handler.post(pollRunnable)
-                    updateNotification()
-                }
-
-                override fun onStopped() {
-                    stopSharing()
-                }
-
-                override fun onFailed(reason: Int) {
-                    error = "hotspot_failed"
-                    stopSharing()
-                }
-            }, Handler(Looper.getMainLooper()))
-        } catch (e: SecurityException) {
-            error = "perm_needed"
+        hotspotOn = isHotspotOn(this)
+        proxyHost = findApIp()
+        startProxy()
+        if (error.isNotEmpty()) {
             stopSharing()
-        } catch (_: Exception) {
-            error = "hotspot_failed"
-            stopSharing()
+            return
         }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun fallbackConfig(res: WifiManager.LocalOnlyHotspotReservation) {
-        try {
-            val cfg = res.wifiConfiguration
-            ssid = (cfg?.SSID ?: "").trim('"')
-            passphrase = cfg?.preSharedKey ?: ""
-        } catch (_: Exception) {
-        }
+        handler.post(pollRunnable)
+        updateNotification()
     }
 
     private fun startProxy() {
@@ -152,11 +150,16 @@ class HotspotService : Service() {
         try {
             proxy?.start()
         } catch (_: Exception) {
-            error = "hotspot_failed"
+            error = "proxy_failed"
         }
     }
 
     private fun pollOnce() {
+        hotspotOn = isHotspotOn(this)
+        if (proxyHost.isEmpty() || proxyHost == "192.168.43.1") {
+            val ip = findApIp()
+            if (ip.isNotEmpty()) proxyHost = ip
+        }
         val entries = ArpScanner.scan()
         for (e in entries) ipToMac[e.ip] = e.mac
         // ترحيل الاستهلاك المعلّق إلى السجل الدائم حسب MAC.
@@ -176,8 +179,6 @@ class HotspotService : Service() {
 
     private fun stopSharing() {
         handler.removeCallbacks(pollRunnable)
-        try { reservation?.close() } catch (_: Exception) {}
-        reservation = null
         try { proxy?.stop() } catch (_: Exception) {}
         proxy = null
         // ترحيل أي استهلاك متبقٍ.
@@ -187,11 +188,14 @@ class HotspotService : Service() {
             if (mac != null && bytes > 0) store.addUsedBytes(mac, bytes)
         }
         running = false
+        hotspotOn = false
+        proxyHost = ""
         devices = emptyList()
         try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
         stopSelf()
     }
 
+    /** عنوان الهاتف على شبكة نقطة الاتصال (عادة 192.168.43.1). */
     private fun findApIp(): String {
         try {
             val ifaces = NetworkInterface.getNetworkInterfaces()
@@ -199,10 +203,11 @@ class HotspotService : Service() {
             while (ifaces.hasMoreElements()) {
                 val ni = ifaces.nextElement()
                 if (!ni.isUp || ni.isLoopback) continue
+                val name = ni.name ?: continue
                 for (addr in ni.inetAddresses) {
                     val host = addr.hostAddress ?: continue
                     if (host.contains(":")) continue
-                    if (ni.name == "ap0") return host
+                    if (name == "ap0" || name == "wlan1" || name.startsWith("ap")) return host
                     if (fallback.isEmpty() && host.startsWith("192.168.")) fallback = host
                 }
             }
@@ -224,9 +229,14 @@ class HotspotService : Service() {
             this, 0, open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val text = when {
+            !hotspotOn -> "نقطة الاتصال متوقفة — شغّلها من الإعدادات"
+            count > 0 -> "$count أجهزة متصلة"
+            else -> "بانتظار اتصال الأجهزة"
+        }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("مشاركة الإنترنت تعمل")
-            .setContentText(if (count > 0) "$count أجهزة متصلة" else "بانتظار اتصال الأجهزة")
+            .setContentText(text)
             .setSmallIcon(R.drawable.ic_bolt)
             .setContentIntent(pi)
             .setOngoing(true)
@@ -241,7 +251,6 @@ class HotspotService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(pollRunnable)
-        try { reservation?.close() } catch (_: Exception) {}
         try { proxy?.stop() } catch (_: Exception) {}
         running = false
         super.onDestroy()

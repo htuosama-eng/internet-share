@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="#F2F6FC"
     android:padding="16dp">
 
     <LinearLayout
@@ -10,79 +11,176 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="مشاركة الإنترنت"
-            android:textColor="#111111"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvStatus"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="#ECEFF1"
-            android:padding="8dp"
-            android:text="البث متوقف"
-            android:textColor="#111111"
-            android:textSize="16sp" />
-
+        <!-- الترويسة -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="#E3F2FD"
+            android:background="#1565C0"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:padding="18dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="اسم الشبكة"
-                android:textColor="#546E7A"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/tvSsid"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="—"
-                android:textColor="#111111"
-                android:textSize="20sp"
+                android:text="مشاركة الإنترنت"
+                android:textColor="#FFFFFF"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="نقطة اتصال هاتفك • حصة لكل جهاز"
+                android:textColor="#BBDEFB"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <!-- حالة الشبكة -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:elevation="2dp"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvHotspotState"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_round"
+                    android:backgroundTint="#E8F5E9"
+                    android:paddingStart="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="6dp"
+                    android:text="نقطة الاتصال: متوقفة"
+                    android:textColor="#111111"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvDataState"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_round"
+                    android:backgroundTint="#E8F5E9"
+                    android:paddingStart="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="6dp"
+                    android:text="بيانات الهاتف: مفعّلة"
+                    android:textColor="#111111"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnHotspotSettings"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:text="فتح إعدادات نقطة الاتصال"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                app:backgroundTint="#1565C0"
+                app:cornerRadius="24dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="كلمة المرور"
+                android:text="الشبكة وكلمة المرور هما نفس نقطة اتصال هاتفك كما في الإعدادات — لا يغيّرهما التطبيق."
                 android:textColor="#546E7A"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- البروكسي -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:elevation="2dp"
+            android:orientation="vertical"
+            android:padding="16dp">
 
             <TextView
-                android:id="@+id/tvPass"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="—"
-                android:textColor="#111111"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
                 android:text="عنوان البروكسي للضيوف"
                 android:textColor="#546E7A"
                 android:textSize="14sp" />
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvProxy"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="—"
+                    android:textColor="#111111"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCopyProxy"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:text="نسخ"
+                    android:textColor="#1565C0"
+                    android:textSize="14sp"
+                    app:backgroundTint="#E3F2FD"
+                    app:cornerRadius="20dp" />
+            </LinearLayout>
+
             <TextView
-                android:id="@+id/tvProxy"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="—"
+                android:layout_marginTop="4dp"
+                android:text="المنفذ 8888 — يضعه الضيف كما هو في إعدادات بروكسي الواي فاي"
+                android:textColor="#546E7A"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnToggle"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="16dp"
+            android:text="بدء المشاركة"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            app:backgroundTint="#1565C0"
+            app:cornerRadius="28dp" />
+
+        <!-- كيف يتصل الضيف -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:elevation="2dp"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="كيف يتصل الضيف؟"
                 android:textColor="#111111"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -91,38 +189,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="المنفذ 8888 — ضعه كما هو في إعدادات بروكسي الضيف"
-                android:textColor="#546E7A"
-                android:textSize="13sp" />
+                android:text="1) شغّل نقطة اتصال هاتفك من الإعدادات.\n2) يتصل الضيف بالشبكة بنفس الاسم وكلمة المرور.\n3) في إعدادات الواي فاي عند الضيف: فعّل «بروكسي يدوي».\n4) ضع المضيف والمنفذ الظاهرين أعلاه.\nبدون خطوة البروكسي لن يصل الإنترنت للضيف، ولن يُحسب استهلاكه."
+                android:textColor="#333333"
+                android:textSize="15sp" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btnToggle"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="16dp"
-            android:backgroundTint="#1565C0"
-            android:text="بدء بث الإنترنت"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:text="كيف يتصل الضيف؟"
-            android:textColor="#111111"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="1) اتصل بالشبكة بالاسم وكلمة المرور أعلاه.\n2) في إعدادات الواي فاي للشبكة: فعّل «بروكسي يدوي».\n3) ضع المضيف والمنفذ الظاهرين أعلاه.\nبدون هذه الخطوة لن يصل الإنترنت للضيف، ولن يُحسب استهلاكه."
-            android:textColor="#333333"
-            android:textSize="15sp" />
-
+        <!-- الأجهزة -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

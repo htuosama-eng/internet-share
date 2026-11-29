@@ -1,16 +1,21 @@
 package com.osama.netshare
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.LocationManager
+import android.content.res.ColorStateList
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +28,11 @@ import com.osama.netshare.databinding.ActivityMainBinding
 import com.osama.netshare.databinding.DialogQuotaBinding
 import com.osama.netshare.databinding.ItemDeviceBinding
 
+/**
+ * v2.0: يستخدم نقطة اتصال الهاتف النظامية نفسها — الاسم وكلمة المرور كما هي
+ * في إعدادات الهاتف. التطبيق لا يستطيع تشغيلها بنفسه (أندرويد لا يسمح بذلك)،
+ * فيفتح صفحة إعداداتها بضغطة واحدة، ثم يراقب الأجهزة ويحسب استهلاكها.
+ */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -60,6 +70,16 @@ class MainActivity : AppCompatActivity() {
                 requestPermsAndStart()
             }
         }
+
+        binding.btnHotspotSettings.setOnClickListener { openHotspotSettings() }
+
+        binding.btnCopyProxy.setOnClickListener {
+            val proxy = binding.tvProxy.text.toString()
+            if (proxy.isBlank() || proxy == "—") return@setOnClickListener
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("proxy", proxy))
+            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onResume() {
@@ -73,9 +93,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun neededPermissions(): Array<String> {
-        val list = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        val list = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            list.add(Manifest.permission.NEARBY_WIFI_DEVICES)
             list.add(Manifest.permission.POST_NOTIFICATIONS)
         }
         return list.toTypedArray()
@@ -93,20 +112,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun tryStartSharing() {
-        val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val locOn = try {
-            lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
-                lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-        } catch (_: Exception) { true }
-        if (!locOn) {
-            Toast.makeText(this, R.string.location_off, Toast.LENGTH_LONG).show()
-            startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-            return
-        }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            Toast.makeText(this, R.string.perm_needed, Toast.LENGTH_LONG).show()
+        if (!HotspotService.isHotspotOn(this)) {
+            Toast.makeText(this, R.string.hotspot_needed, Toast.LENGTH_LONG).show()
+            openHotspotSettings()
             return
         }
         lastErrorShown = ""
@@ -120,11 +128,41 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun openHotspotSettings() {
+        val tether = Intent("android.settings.TETHER_SETTINGS")
+        val fallback = Intent(Settings.ACTION_WIRELESS_SETTINGS)
+        try {
+            if (tether.resolveActivity(packageManager) != null) startActivity(tether)
+            else startActivity(fallback)
+        } catch (_: Exception) {
+            try { startActivity(fallback) } catch (_: Exception) {}
+        }
+    }
+
+    private fun isMobileDataOn(): Boolean {
+        return try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } catch (_: Exception) { false }
+    }
+
     private fun refreshUi() {
         val running = HotspotService.running
-        binding.tvStatus.text = if (running) getString(R.string.status_running) else getString(R.string.status_stopped)
-        binding.tvSsid.text = HotspotService.ssid.ifEmpty { "—" }
-        binding.tvPass.text = HotspotService.passphrase.ifEmpty { "—" }
+        val hotspotOn = if (running) HotspotService.hotspotOn else HotspotService.isHotspotOn(this)
+        val dataOn = isMobileDataOn()
+
+        binding.tvHotspotState.text = if (hotspotOn) getString(R.string.hotspot_on) else getString(R.string.hotspot_off)
+        binding.tvHotspotState.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (hotspotOn) R.color.chip_green else R.color.chip_gray)
+        )
+        binding.tvDataState.text = if (dataOn) getString(R.string.data_on) else getString(R.string.data_off)
+        binding.tvDataState.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (dataOn) R.color.chip_green else R.color.chip_red)
+        )
+        binding.btnHotspotSettings.visibility = if (hotspotOn) View.GONE else View.VISIBLE
+
         binding.tvProxy.text = if (running && HotspotService.proxyHost.isNotEmpty()) {
             "${HotspotService.proxyHost}:${HotspotService.PROXY_PORT}"
         } else "—"
@@ -134,14 +172,14 @@ class MainActivity : AppCompatActivity() {
         if (err.isNotEmpty() && err != lastErrorShown) {
             lastErrorShown = err
             val msg = when (err) {
-                "perm_needed" -> getString(R.string.perm_needed)
+                "proxy_failed" -> getString(R.string.proxy_failed)
                 else -> getString(R.string.hotspot_failed)
             }
             Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
         }
 
         val list = HotspotService.devices
-        binding.tvEmpty.visibility = if (list.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+        binding.tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         adapter.submit(list)
     }
 
@@ -191,16 +229,28 @@ class MainActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val d = items[position]
             val b = holder.b
+            val ctx = holder.itemView.context
             b.tvIp.text = d.ip
             b.tvMac.text = d.mac
             val quotaText = if (d.quotaMb > 0) DeviceStore.formatBytes(d.quotaMb * 1024L * 1024L) else "بلا حد"
             b.tvUsage.text = "المستخدم: ${DeviceStore.formatBytes(d.usedBytes)} / الحصة: $quotaText"
-            b.pbUsage.progress = if (d.quotaMb > 0) {
+            b.tvRemaining.text = if (d.quotaMb > 0) {
+                "المتبقي: ${DeviceStore.formatBytes(d.remainingBytes)}"
+            } else "المتبقي: بلا حد"
+            val pct = if (d.quotaMb > 0) {
                 ((d.usedBytes * 100) / (d.quotaMb * 1024L * 1024L)).toInt().coerceIn(0, 100)
             } else 0
+            b.pbUsage.progress = pct
+            val barColor = when {
+                d.blocked || d.overQuota -> ContextCompat.getColor(ctx, R.color.bar_red)
+                pct >= 70 -> ContextCompat.getColor(ctx, R.color.bar_amber)
+                else -> ContextCompat.getColor(ctx, R.color.bar_green)
+            }
+            b.pbUsage.progressTintList = ColorStateList.valueOf(barColor)
             b.tvState.text = when {
                 d.blocked -> "محظور"
-                d.overQuota -> "تجاوز الحصة"
+                d.overQuota -> "انتهت الحصة"
+                pct >= 70 && d.quotaMb > 0 -> "قاربت على الانتهاء"
                 else -> ""
             }
             b.btnQuota.setOnClickListener { onQuota(d) }

@@ -9,4 +9,14 @@
     <color name="bar_off">#CFD8DC</color>
     <color name="icon_background">#1565C0</color>
     <color name="bolt_yellow">#FFD600</color>
+    <color name="app_bg">#F2F6FC</color>
+    <color name="primary_blue">#1565C0</color>
+    <color name="primary_dark">#0D47A1</color>
+    <color name="light_blue">#E3F2FD</color>
+    <color name="chip_green">#E8F5E9</color>
+    <color name="chip_gray">#ECEFF1</color>
+    <color name="chip_red">#FFEBEE</color>
+    <color name="bar_green">#2E7D32</color>
+    <color name="bar_amber">#EF6C00</color>
+    <color name="bar_red">#C62828</color>
 </resources>

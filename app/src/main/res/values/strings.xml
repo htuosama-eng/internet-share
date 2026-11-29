@@ -3,11 +3,17 @@
     <string name="app_name">مشاركة الإنترنت</string>
     <string name="status_stopped">البث متوقف</string>
     <string name="status_running">البث يعمل الآن</string>
-    <string name="start_share">بدء بث الإنترنت</string>
-    <string name="stop_share">إيقاف البث</string>
-    <string name="ssid_label">اسم الشبكة</string>
-    <string name="pass_label">كلمة المرور</string>
+    <string name="start_share">بدء المشاركة</string>
+    <string name="stop_share">إيقاف المشاركة</string>
+    <string name="hotspot_on">نقطة الاتصال: تعمل</string>
+    <string name="hotspot_off">نقطة الاتصال: متوقفة</string>
+    <string name="data_on">بيانات الهاتف: مفعّلة</string>
+    <string name="data_off">بيانات الهاتف: متوقفة</string>
+    <string name="open_hotspot_settings">فتح إعدادات نقطة الاتصال</string>
+    <string name="hotspot_needed">شغّل نقطة اتصال هاتفك أولاً من الإعدادات، ثم اضغط بدء المشاركة</string>
     <string name="proxy_label">عنوان البروكسي للضيوف</string>
+    <string name="copy">نسخ</string>
+    <string name="copied">تم نسخ عنوان البروكسي</string>
     <string name="devices_title">الأجهزة المتصلة</string>
     <string name="no_devices">لا توجد أجهزة متصلة بعد</string>
     <string name="quota_dialog_title">حصة الجهاز</string>
@@ -21,9 +27,9 @@
     <string name="used_label">المستخدم</string>
     <string name="quota_label">الحصة</string>
     <string name="remaining_label">المتبقي</string>
-    <string name="perm_needed">يحتاج التطبيق إذن الموقع لتشغيل البث — فعّله من إعدادات التطبيق</string>
-    <string name="location_off">فعّل الموقع (GPS) في هاتفك أولاً ثم أعد المحاولة</string>
-    <string name="hotspot_failed">تعذّر تشغيل البث — جرّب إعادة تشغيل الواي فاي والموقع</string>
+    <string name="perm_needed">يحتاج التطبيق إذن الإشعارات — فعّله من إعدادات التطبيق</string>
+    <string name="hotspot_failed">تعذّر تشغيل المشاركة — تأكد أن نقطة الاتصال تعمل ثم أعد المحاولة</string>
+    <string name="proxy_failed">تعذّر تشغيل البروكسي — المنفذ 8888 مشغول بتطبيق آخر</string>
     <string name="howto_title">كيف يتصل الضيف؟</string>
-    <string name="howto_body">1) اتصل بالشبكة بالاسم وكلمة المرور أعلاه.\n2) في إعدادات الواي فاي للشبكة: فعّل «بروكسي يدوي».\n3) ضع المضيف والمنفذ الظاهرين أعلاه.\nبدون هذه الخطوة لن يصل الإنترنت للضيف، ولن يُحسب استهلاكه.</string>
+    <string name="howto_body">1) شغّل نقطة اتصال هاتفك من الإعدادات.\n2) يتصل الضيف بالشبكة بنفس الاسم وكلمة المرور.\n3) في إعدادات الواي فاي عند الضيف: فعّل «بروكسي يدوي».\n4) ضع المضيف والمنفذ الظاهرين أعلاه.\nبدون خطوة البروكسي لن يصل الإنترنت للضيف، ولن يُحسب استهلاكه.</string>
 </resources>

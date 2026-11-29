@@ -4,8 +4,8 @@
     <style name="Theme.NetShare" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">#1565C0</item>
         <item name="colorPrimaryDark">#0D47A1</item>
-        <item name="android:windowBackground">#FFFFFF</item>
-        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:windowBackground">#F2F6FC</item>
+        <item name="android:colorBackground">#F2F6FC</item>
         <item name="colorSurface">#FFFFFF</item>
         <item name="android:forceDarkAllowed">false</item>
     </style>
